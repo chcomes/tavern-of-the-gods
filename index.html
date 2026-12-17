@@ -2204,13 +2204,13 @@
     }
 
     // New arithmetic:
-    // Divide production capacity (food or metal) by 10, multiply by player's worshippers in the land,
+    // Divide production capacity (food or metal) by worshippers in land, multiply by player's worshippers in the land,
     // round UP (Math.ceil). If the player has NO temple in that land, reduce by 1 (minimum 0).
     function computeTerritoryYieldForPlayer(t, playerId, resourceType) {
       const wCount = (t && t.worshippers && t.worshippers[playerId]) || 0;
       if (wCount <= 0) return 0;
       const cap = resourceType === 'metal' ? (t.metal || 0) : (t.food || 0);
-      let amount = Math.ceil((cap / 10) * wCount);
+      let amount = Math.ceil((cap / t.worshippers) * wCount);
       const hasTemple = Array.isArray(t.temples) && t.temples.includes(playerId);
       if (!hasTemple) {
         amount = Math.max(0, amount - 1);
