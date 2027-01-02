@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tavern of the Gods</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css" />
+  <style>
+    /* Make sure Music & SFX toggles share exact same size */
+    #btn-toggle-music, #btn-toggle-effects {
+      min-width: 112px;
+      width: 100%;
+    }
+    /* Position TEXT +/- toggle on top of the map, below Mauretania (x=310, y=1250 on 2464x1663 -> left~12.6%, bottom~6%) */
+    #map-font-zoom-controls {
+      position: absolute !important;
+      left: 6% !important;
+      top: 84% !important;
+      right: auto !important;
+      bottom: auto !important;
+      z-index: 30;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 10px;
+      background: rgba(9, 13, 22, 0.90);
+      border: 1.5px solid rgba(251, 191, 36, 0.7);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    }
+    /* Landscape orientation lock overlay for portrait screens */
+    #portrait-lock-overlay {
+      display: none;
+    }
+    @media screen and (orientation: portrait) and (max-width: 900px) {
+      #portrait-lock-overlay {
+        display: flex !important;
+      }
+      #app-viewport {
+        visibility: hidden;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="portrait-lock-overlay" class="fixed inset-0 z-[9999] bg-slate-950 text-amber-200 flex-col items-center justify-center p-6 text-center gap-4">
+    <div class="text-5xl">📱↻</div>
+    <h2 class="font-mythic text-2xl font-black text-amber-300">PLEASE ROTATE TO LANDSCAPE</h2>
+    <p class="text-sm text-slate-300 max-w-xs">Tavern of the Gods is designed to be played in landscape mode.</p>
+  </div>
+  <div id="app-viewport">
+    <!-- Toast Notification Banner -->
+    <div id="toast-banner" class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-50 px-4 py-1.5 rounded-full bg-slate-950/95 border border-amber-400/80 text-amber-200 text-xs font-semibold shadow-2xl opacity-0 transition-opacity duration-200"></div>
+
+    <!-- ==================== SCREEN 1: START MENU ==================== -->
+    <section id="screen-start" class="screen active justify-between">
+      <div class="greek-border-top shrink-0"></div>
+
+      <div class="w-full px-6 pt-3 flex items-center justify-between shrink-0">
+        <div class="text-[11px] uppercase tracking-[0.25em] text-amber-400/80 font-classical">4000 BCE – 1000 BCE • Ancient Pantheon</div>
+        <div class="px-3 py-0.5 rounded-full bg-slate-950/80 border border-amber-500/40 text-[10px] font-bold tracking-wider text-amber-300">RIVAL PANTHEONS • ANCIENT REALMS</div>
+      </div>
+
+      <div class="flex-1 flex flex-col items-center justify-center px-8 gap-6">
+        <div class="text-center space-y-1.5">
+          <div id="start-build-number" class="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-amber-500/10 border border-amber-400/30 text-amber-300 text-[10px] tracking-[0.24em] uppercase font-classical">
+            BUILD 0000000000
+          </div>
+          <h1 class="font-mythic text-4xl md:text-5xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-b from-amber-200 via-amber-400 to-amber-700 drop-shadow-[0_4px_16px_rgba(212,175,55,0.35)]">
+            TAVERN OF THE GODS
+          </h1>
+          <p class="text-xs text-slate-300/85 max-w-xl mx-auto">
+            Choose a game mode to begin.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-4 gap-4 w-full max-w-5xl">
+          <!-- Option 1: Offline Game -->
+          <div role="button" tabindex="0" onclick="openOfflineSetup()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openOfflineSetup();}" class="gold-card rounded-2xl p-4 flex flex-col items-center text-center justify-between cursor-pointer gap-2.5">
+            <div class="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-400/40 flex items-center justify-center text-amber-300">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"/>
+                <circle cx="12" cy="11" r="3"/>
+              </svg>
+            </div>
+            <div class="space-y-1">
+              <h2 class="font-classical text-sm font-bold text-amber-300 tracking-wide">OFFLINE</h2>
+              <p class="text-[11px] text-slate-300/80 leading-relaxed">Local play on one device.</p>
+            </div>
+            <span class="w-full py-2 rounded-xl bg-gradient-to-r from-amber-600 to-amber-500 text-slate-950 font-bold text-[11px] tracking-wider uppercase shadow-md">Play Offline</span>
+          </div>
+
+          <!-- Option 2: Create Online Classic Game -->
+          <div role="button" tabindex="0" onclick="openCreateOnlineSetup('classic')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openCreateOnlineSetup('classic');}" class="gold-card rounded-2xl p-4 flex flex-col items-center text-center justify-between cursor-pointer gap-2.5">
+            <div class="w-11 h-11 rounded-xl bg-sky-500/15 border border-sky-400/40 flex items-center justify-center text-sky-300">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="M3.6 9h16.8M3.6 15h16.8M12 3a14.5 14.5 0 0 0 0 18M12 3a14.5 14.5 0 0 1 0 18"/>
+              </svg>
+            </div>
+            <div class="space-y-1">
+              <h2 class="font-classical text-sm font-bold text-sky-300 tracking-wide">ONLINE CLASSIC</h2>
+              <p class="text-[11px] text-slate-300/80 leading-relaxed">Online turn-based match.</p>
+            </div>
+            <span class="w-full py-2 rounded-xl bg-gradient-to-r from-sky-600 to-sky-500 text-white font-bold text-[11px] tracking-wider uppercase shadow-md">Create Room</span>
+          </div>
+
+          <!-- Option 3: Create Realtime Battle Royal Online Game -->
+          <div class="gold-card rounded-2xl p-4 flex flex-col items-center text-center justify-between gap-2">
+            <div class="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-400/40 flex items-center justify-center text-rose-300">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+              </svg>
+            </div>
+            <div class="space-y-1 w-full">
+              <h2 class="font-classical text-sm font-bold text-rose-300 tracking-wide">BATTLE ROYAL</h2>
+              <p class="text-[11px] text-slate-300/80 leading-snug">Simultaneous online play.</p>
+              <div class="pt-0.5 flex items-center justify-center gap-1.5">
+                <label for="start-br-seconds" class="text-[10px] font-bold uppercase tracking-wider text-rose-200">Sec / Turn:</label>
+                <input id="start-br-seconds" type="number" min="15" max="600" step="5" value="120"
+                  onclick="event.stopPropagation()"
+                  onkeydown="if(event.key==='Enter'){event.preventDefault();openCreateOnlineSetup('battle_royal');}"
+                  class="w-20 px-2 py-0.5 rounded-lg bg-slate-950/90 border border-rose-500/50 text-center text-xs font-black text-rose-200 focus:outline-none focus:border-rose-400" />
+              </div>
+            </div>
+            <button type="button" onclick="openCreateOnlineSetup('battle_royal')" class="w-full py-2 rounded-xl bg-gradient-to-r from-rose-600 to-amber-500 text-white font-bold text-[11px] tracking-wider uppercase shadow-md hover:brightness-110 cursor-pointer">Create Royal</button>
+          </div>
+
+          <!-- Option 4: Join Online Game -->
+          <div class="gold-card rounded-2xl p-4 flex flex-col items-center text-center justify-between gap-2">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-400/40 flex items-center justify-center text-emerald-300">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>
+              </svg>
+            </div>
+            <div class="space-y-1.5 w-full">
+              <h2 class="font-classical text-sm font-bold text-emerald-300 tracking-wide">JOIN GAME</h2>
+              <input id="start-join-name" type="text" maxlength="16" placeholder="YOUR NAME (REQUIRED)"
+                onkeydown="if(event.key==='Enter'){event.preventDefault();joinOnlineFromStart();}"
+                class="w-full px-2.5 py-1 rounded-lg bg-slate-950/90 border border-emerald-500/40 text-center text-[11px] font-semibold text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400" />
+              <input id="start-join-code" type="text" maxlength="8" placeholder="ROOM CODE"
+                oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')"
+                onkeydown="if(event.key==='Enter'){event.preventDefault();joinOnlineFromStart();}"
+                class="w-full px-2.5 py-1 rounded-lg bg-slate-950/90 border border-emerald-500/40 text-center text-xs font-bold tracking-[0.2em] text-emerald-200 uppercase placeholder-slate-500 focus:outline-none focus:border-emerald-400" />
+            </div>
+            <button id="btn-start-join" type="button" onclick="joinOnlineFromStart()" class="w-full py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 disabled:opacity-50 text-white font-bold text-[11px] tracking-wider uppercase shadow-md hover:brightness-110 cursor-pointer disabled:cursor-not-allowed">Join Sanctuary</button>
+          </div>
+        </div>
+
+        <!-- Audio Controls (Music & Effects) -->
+        <div class="w-full max-w-5xl rounded-2xl bg-slate-950/90 border border-amber-500/40 px-4 py-2.5 flex flex-wrap items-center justify-between gap-4 text-xs">
+          <div class="flex items-center gap-3">
+            <label class="inline-flex items-center gap-2 font-classical font-bold text-amber-300 cursor-pointer">
+              <input id="start-music-enabled" type="checkbox" checked onchange="syncAudioSettingsFromStart()" class="accent-amber-400 w-4 h-4 cursor-pointer" />
+              <span>Music</span>
+            </label>
+            <input id="start-music-volume" type="range" min="0" max="100" value="35" oninput="syncAudioSettingsFromStart()" class="w-28 accent-amber-400 cursor-pointer" />
+            <span id="start-music-vol-label" class="w-9 text-right font-mono text-amber-200">35%</span>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <label class="inline-flex items-center gap-2 font-classical font-bold text-sky-300 cursor-pointer">
+              <input id="start-effects-enabled" type="checkbox" checked onchange="syncAudioSettingsFromStart()" class="accent-sky-400 w-4 h-4 cursor-pointer" />
+              <span>Effects</span>
+            </label>
+            <input id="start-effects-volume" type="range" min="0" max="100" value="70" oninput="syncAudioSettingsFromStart()" class="w-28 accent-sky-400 cursor-pointer" />
+            <span id="start-effects-vol-label" class="w-9 text-right font-mono text-sky-200">70%</span>
+          </div>
+
+          <div id="start-snd-status" class="text-[11px] font-semibold text-slate-400">
+            sounds.snd: loading…
+          </div>
+        </div>
+      </div>
+
+      <div class="greek-border-bottom shrink-0"></div>
+    </section>
+
+    <!-- ==================== SCREEN 2: GOD & PLAYER SELECTION SCREEN ==================== -->
+    <section id="screen-selection" class="screen justify-between">
+      <div class="h-11 px-5 bg-slate-950/95 border-b border-amber-500/35 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-3">
+          <span class="font-mythic text-base font-black tracking-wider text-amber-300">TAVERN OF THE GODS</span>
+          <span id="mode-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-200 border border-amber-400/40">OFFLINE</span>
+          <div id="online-code-box" class="hidden flex items-center gap-2 bg-sky-950/80 border border-sky-400/50 px-3 py-0.5 rounded-full">
+            <span class="text-[10px] text-sky-300 uppercase font-bold">Room Code:</span>
+            <span id="display-room-code" class="font-classical text-xs font-black tracking-[0.2em] text-white">------</span>
+            <button onclick="copyRoomCode()" class="text-[10px] px-2 py-0.5 rounded bg-sky-600 hover:bg-sky-500 text-white font-bold cursor-pointer">Copy</button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <span id="selection-hint" class="text-[11px] text-slate-300/85 hidden md:inline">Click a player slot on the right, then click a deity on the map.</span>
+          <button onclick="returnToStart()" class="px-3 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-amber-500/40 text-amber-200 text-[11px] font-semibold transition cursor-pointer">← Return to Start</button>
+        </div>
+      </div>
+
+      <div class="flex-1 min-h-0 flex overflow-hidden p-2 gap-2">
+        <div class="h-full max-w-[73%] min-h-0 rounded-xl border border-amber-500/40 bg-[#fdf2d6] overflow-hidden relative flex items-center justify-center shadow-inner shrink-0" style="aspect-ratio: 2464 / 1663;">
+          <svg id="selection-map-svg" viewBox="0 0 2464 1663" preserveAspectRatio="xMidYMid meet" style="width:100%; height:100%; display:block;" shape-rendering="geometricPrecision">
+            <image id="locked-base-map" href="./base_map.svg" x="0" y="0" width="2464" height="1663" preserveAspectRatio="xMidYMid meet" />
+            <g id="layer-deity-portraits"></g>
+          </svg>
+        </div>
+
+        <div class="flex-1 min-w-0 h-full min-h-0 flex flex-col justify-between gap-1.5">
+          <div id="slots-container" class="flex-1 grid grid-rows-6 gap-1.5 min-h-0"></div>
+          <div id="selection-rounds-box" class="flex items-center justify-between px-3 py-1.5 rounded-xl bg-slate-950/95 border border-amber-500/45 shrink-0 gap-2">
+            <label for="selection-rounds-input" class="font-classical text-xs font-bold uppercase tracking-wider text-amber-300">Rounds</label>
+            <input id="selection-rounds-input" type="number" min="1" max="50" value="11"
+              data-manual-override="false"
+              oninput="this.dataset.manualOverride='true'"
+              class="w-20 px-2 py-1 rounded-lg bg-slate-900 border border-amber-400/50 text-center text-sm font-black text-amber-200 focus:outline-none focus:border-amber-300 disabled:opacity-50" />
+          </div>
+          <button id="btn-start-game" onclick="handleStartGameClick()" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-500 disabled:from-slate-800 disabled:to-slate-800 disabled:text-slate-500 text-slate-950 font-classical font-black text-base tracking-widest uppercase shadow-lg transition cursor-pointer disabled:cursor-not-allowed shrink-0">
+            START GAME
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 3: GAMEPLAY MATCH SCREEN ==================== -->
+    <section id="screen-match" class="screen justify-between">
+      <!-- Top Row: 3 Players (Order 1, 2, 3) + Turn Counter -->
+      <div class="h-[11%] px-3 py-1.5 bg-slate-950/95 border-b border-amber-500/35 flex items-center justify-between gap-2 shrink-0">
+        <div id="match-top-players" class="flex-1 grid grid-cols-3 gap-2 h-full"></div>
+        <div class="flex items-center gap-1.5 h-full shrink-0">
+          <div class="flex flex-col gap-1 h-full justify-center w-28 shrink-0">
+            <button id="btn-toggle-music" type="button" onclick="toggleMatchMusicMute()" title="Mute / Unmute Music"
+              class="flex-1 w-full px-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-amber-400/50 text-amber-200 text-[9.5px] font-bold uppercase tracking-wider cursor-pointer whitespace-nowrap leading-none flex items-center justify-center">
+              ♪ Music ON
+            </button>
+            <button id="btn-toggle-effects" type="button" onclick="toggleMatchEffectsMute()" title="Mute / Unmute Sound Effects"
+              class="flex-1 w-full px-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-sky-400/50 text-sky-200 text-[9.5px] font-bold uppercase tracking-wider cursor-pointer whitespace-nowrap leading-none flex items-center justify-center">
+              🔊 SFX ON
+            </button>
+          </div>
+          <div class="w-36 h-full rounded-xl bg-slate-900/95 border border-amber-400/50 px-2.5 py-1 flex flex-col items-center justify-center text-center">
+            <div id="match-room-code-badge" class="hidden text-[9px] font-black tracking-[0.18em] text-emerald-300 uppercase leading-none mb-0.5"></div>
+            <div id="match-turn-counter" class="font-classical text-xs font-black text-amber-300">TURN 1 / 25</div>
+            <div id="match-phase-badge" class="text-[10px] font-bold uppercase tracking-wider text-sky-300 mt-0.5">1. MOVE PHASE</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Middle Area: Left Map (73%) + Right Turn Controls & Chronicle (27%) -->
+      <div class="flex-1 min-h-0 flex overflow-hidden px-2.5 py-1.5 gap-2">
+        <!-- Left Map Container -->
+        <div id="match-map-container" class="h-full max-w-[73%] min-h-0 rounded-xl border border-amber-500/45 bg-[#fdf2d6] overflow-hidden relative flex items-center justify-center shadow-inner shrink-0" style="aspect-ratio: 2464 / 1663;">
+          <!-- Top-Left Realtime Battle Royal Countdown Clock -->
+          <div id="match-map-dim" class="hidden map-dim-overlay"></div>
+          <div id="match-fx-layer" class="hidden"></div>
+          <div id="turn-start-map-timer" class="hidden turn-start-map-timer">5s</div>
+          <div id="br-round-clock" class="hidden absolute top-2.5 left-2.5 z-20 px-3 py-1.5 rounded-xl bg-slate-950/95 border-2 border-rose-500/80 shadow-xl flex items-center gap-2 pointer-events-none">
+            <span class="text-rose-400 text-sm">⏱</span>
+            <div>
+              <div class="text-[8.5px] uppercase tracking-wider font-bold text-rose-300 leading-none">Round Timer</div>
+              <div id="br-round-clock-val" class="font-classical text-base font-black text-white leading-tight">01:30</div>
+            </div>
+          </div>
+          <div id="map-font-zoom-controls" onclick="event.stopPropagation()">
+            <span class="font-classical text-[10px] font-black uppercase tracking-wider text-amber-300 select-none">TEXT</span>
+            <button type="button" class="map-zoom-btn w-6 h-6 rounded bg-slate-800 hover:bg-slate-700 border border-amber-400/60 text-amber-200 font-black text-xs leading-none cursor-pointer flex items-center justify-center" title="Decrease text size" onclick="adjustPageFontSize(-1)">-</button>
+            <button type="button" class="map-zoom-btn w-6 h-6 rounded bg-slate-800 hover:bg-slate-700 border border-amber-400/60 text-amber-200 font-black text-xs leading-none cursor-pointer flex items-center justify-center" title="Increase text size" onclick="adjustPageFontSize(1)">+</button>
+          </div>
+          <svg id="match-map-svg" viewBox="0 0 2464 1663" preserveAspectRatio="xMidYMid meet" style="width:100%; height:100%; display:block;" shape-rendering="geometricPrecision" onclick="handleMatchMapBackgroundClick(event)">
+            <image id="match-base-map-host" href="./base_map.svg" x="0" y="0" width="2464" height="1663" preserveAspectRatio="xMidYMid meet" />
+            <g id="match-adjacency-layer"></g>
+            <g id="match-territories-layer"></g>
+          </svg>
+        </div>
+
+        <!-- Right Sidebar: Turn Steps, Action Controls, Skip/Forfeit, Chronicle -->
+        <div class="flex-1 min-w-0 h-full min-h-0 flex flex-col justify-between gap-1.5">
+          <!-- Step Indicator Pills -->
+          <div class="grid grid-cols-4 gap-1 bg-slate-950/90 p-1 rounded-lg border border-slate-800 shrink-0 text-[9px] font-black uppercase text-center">
+            <div id="step-pill-1" onclick="handleStepPillClick('move')" class="py-1 rounded">1. Move</div>
+            <div id="step-pill-2" onclick="handleStepPillClick('war')" class="py-1 rounded">2. War</div>
+            <div id="step-pill-3" onclick="handleStepPillClick('buy')" class="py-1 rounded">3. Buy</div>
+            <div id="step-pill-4" onclick="handleStepPillClick('play')" class="py-1 rounded">4. Play</div>
+          </div>
+
+          <!-- Dynamic Action Panel -->
+          <div id="match-action-panel" class="flex-1 min-h-0 rounded-xl bg-slate-950/95 border border-amber-500/35 p-2.5 flex flex-col justify-between overflow-hidden"></div>
+
+          <!-- Always-Visible Skip Turn & Forfeit Buttons -->
+          <div class="grid grid-cols-2 gap-1.5 shrink-0">
+            <button id="btn-skip-turn" onclick="handleSkipTurn()" class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-amber-500/40 text-amber-200 text-[10px] font-bold uppercase tracking-wider cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+              End Turn
+            </button>
+            <button id="btn-forfeit-game" onclick="handleForfeitGame()" class="py-1.5 px-2 rounded-lg bg-red-950/90 hover:bg-red-900 border border-red-500/50 text-red-200 text-[10px] font-bold uppercase tracking-wider cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+              Forfeit
+            </button>
+          </div>
+
+          <!-- Compact Chronicle Log -->
+          <div id="match-chronicle" class="h-16 rounded-lg bg-slate-950/90 border border-slate-800 px-2.5 py-1.5 text-[10px] text-slate-300 flex flex-col justify-end overflow-hidden shrink-0"></div>
+        </div>
+      </div>
+
+      <!-- Bottom Row: 3 Players (Order 4, 5, 6) + Stored Hand Quick View -->
+      <div class="h-[11%] px-3 py-1.5 bg-slate-950/95 border-t border-amber-500/35 flex items-center justify-between gap-2 shrink-0">
+        <div id="match-bottom-players" class="flex-1 grid grid-cols-3 gap-2 h-full"></div>
+        <div id="match-hand-summary" onclick="handleHandSummaryClick()" class="w-72 h-full rounded-xl bg-slate-900/95 border border-slate-700 hover:border-emerald-400 px-2.5 py-1 flex flex-col items-center justify-between text-center shrink-0 overflow-hidden cursor-pointer">
+          <div id="match-hand-title" class="text-[10px] uppercase font-black text-amber-300 leading-none truncate w-full">Cards</div>
+          <div id="match-hand-list" class="w-full flex-1 min-h-0 flex flex-wrap items-center justify-center gap-1 overflow-hidden"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MODAL: WAR DECLARATION & MULTI-TERRITORY COMMITMENT ==================== -->
+    <div id="war-modal" class="hidden pointer-events-none absolute inset-x-0 top-[11%] bottom-[11%] z-50 flex items-stretch justify-end px-2.5 py-1.5">
+      <div id="war-modal-box" class="pointer-events-auto w-[27%] h-full rounded-xl bg-gradient-to-b from-slate-900 via-slate-950 to-slate-900 border-2 border-red-500/85 p-2.5 flex flex-col justify-between shadow-2xl overflow-hidden"></div>
+    </div>
+
+    <!-- ==================== RIGHT-PANEL TURN-START / EVENT OVERLAY ==================== -->
+    <div id="right-panel-overlay" class="hidden turn-start-right-panel pointer-events-auto">
+      <div id="right-panel-overlay-box" class="w-full h-full rounded-xl bg-gradient-to-b from-slate-900 via-slate-950 to-slate-900 border-2 border-amber-400 p-2.5 flex flex-col justify-between shadow-2xl overflow-hidden"></div>
+    </div>
+
+    <!-- ==================== CARD DESCRIPTION POPOVER ==================== -->
+    <div id="card-desc-popover" class="hidden"></div>
+
+
+    <!-- ==================== MODAL: GM REJOIN CONFIRMATION ==================== -->
+    <div id="gm-rejoin-modal" class="hidden absolute inset-0 z-[70] bg-slate-950/85 flex items-center justify-center p-6">
+      <div id="gm-rejoin-modal-box" class="max-w-md w-full rounded-2xl bg-gradient-to-b from-slate-900 to-slate-950 border-2 border-amber-400 p-5 text-center space-y-3 shadow-2xl"></div>
+    </div>
+
+    <!-- ==================== MODAL: PLAYER ELIMINATION / GAME OVER ==================== -->
+    <div id="endgame-modal" class="hidden absolute inset-0 z-50 bg-slate-950/90 flex items-center justify-center p-6">
+      <div id="endgame-modal-box" class="max-w-lg w-full rounded-2xl bg-gradient-to-b from-slate-900 to-slate-950 border-2 border-amber-400 p-6 text-center space-y-4 shadow-2xl"></div>
+    </div>
+  </div>
+
+  <script src="./game.js"></script>
+</body>
+</html>
